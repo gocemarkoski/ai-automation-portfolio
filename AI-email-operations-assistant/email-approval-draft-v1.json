@@ -1,0 +1,1131 @@
+{
+  "name": "Email Approval and Draft Workflow v1",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -96
+      ],
+      "id": "862ec408-9d8f-437d-8905-e692e6ce2f52",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "approval_id",
+              "keyValue": "APR-REPLACE-WITH-TEST-MESSAGE-ID"
+            },
+            {
+              "keyName": "approval_status",
+              "keyValue": "Pending"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        -96
+      ],
+      "id": "b356b61e-3756-4907-b436-425584b80447",
+      "name": "Retrieve Pending Approval"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// 1. Validate the number of incoming records\nif (items.length !== 1) {\n  throw new Error(\"Expected exactly one approval record\");\n}\n\nconst item = items[0];\n\n// 2. Validate approval status\nif (item.json.approval_status !== \"Pending\") {\n  throw new Error(\"Approval status must be Pending\");\n}\n\n// 3. Enforce security rules\nif (item.json.security_risk_detected !== false) {\n  throw new Error(\"Security risk detected or invalid security flag\");\n}\n\nif (item.json.action_required !== true) {\n  throw new Error(\"Action required must be true\");\n}\n\n// 4. Validate authorization fields\nif (item.json.draft_authorized !== false) {\n  throw new Error(\"Draft authorization must be false\");\n}\n\nif (item.json.action_authorized !== false) {\n  throw new Error(\"Action authorization must be false\");\n}\n\n// 5. Prevent duplicate Gmail drafts\nif (item.json.gmail_draft_id !== \"\") {\n  throw new Error(\"Gmail draft ID must be an empty string\");\n}\n\n// 6. Prepare proposed draft and preserve existing fields\nreturn [{\n  ...item,\n  json: {\n    ...item.json,\n    draft_recipient: \"your-test-email@example.invalid\",\n    draft_subject: \"Re: \" + item.json.subject,\n    draft_body: `Hello,\n\nThank you for your request regarding the weekly operations report. I have noted the Friday deadline. Please confirm whether there are any specific metrics or reporting requirements to include.\n\nKind regards,\nOperations Team`,\n    draft_authorized: false,\n    action_authorized: false\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "8ff0d172-702c-448a-83c9-c5d24f823322",
+      "name": "Prepare Proposed Draft"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "approval_id",
+              "keyValue": "={{ $json.approval_id }}"
+            },
+            {
+              "keyName": "approval_status",
+              "keyValue": "Pending"
+            },
+            {
+              "keyName": "security_risk_detected",
+              "condition": "isFalse"
+            },
+            {
+              "keyName": "draft_authorized",
+              "condition": "isFalse"
+            },
+            {
+              "keyName": "action_authorized",
+              "condition": "isFalse"
+            },
+            {
+              "keyName": "gmail_draft_id",
+              "keyValue": "={{ \"\" }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "draft_recipient": "={{ $json.draft_recipient }}",
+            "draft_subject": "={{ $json.draft_subject }}",
+            "draft_body": "={{ $json.draft_body }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "approval_id",
+              "displayName": "approval_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "email_body",
+              "displayName": "email_body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "recommended_action",
+              "displayName": "recommended_action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "security_risk_detected",
+              "displayName": "security_risk_detected",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "action_required",
+              "displayName": "action_required",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "approval_status",
+              "displayName": "approval_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "reviewed_by",
+              "displayName": "reviewed_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "reviewed_at",
+              "displayName": "reviewed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "review_comment",
+              "displayName": "review_comment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "draft_authorized",
+              "displayName": "draft_authorized",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "action_authorized",
+              "displayName": "action_authorized",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "draft_recipient",
+              "displayName": "draft_recipient",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft_subject",
+              "displayName": "draft_subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft_body",
+              "displayName": "draft_body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "gmail_draft_id",
+              "displayName": "gmail_draft_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "39ec6d19-6b34-4ee8-aa1e-870386117a1f",
+      "name": "Save Proposed Draft"
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Email Draft Approval",
+        "formDescription": "=Approval ID: {{ $json.approval_id }}\n\nOriginal email: {{ $json.subject }}\n\nProposed recipient: {{ $json.draft_recipient }}\n\nProposed subject: {{ $json.draft_subject }}\n\nProposed response:\n{{ $json.draft_body }}\n\nApprove only if you agree with this exact proposed draft. No email will be sent automatically.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve"
+                  },
+                  {
+                    "option": "Reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "reviewed_by",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "review_comment",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "b65b9597-336b-46ba-8063-ca51fe639c51",
+      "name": "Human Draft Approval",
+      "webhookId": "162885a2-8e20-480f-beea-3b45620b1543"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst proposals = $(\"Save Proposed Draft\").all();\n\n// 1. Validate number of submitted decisions\nif (items.length !== 1) {\n  throw new Error(\"Expected exactly one submitted decision\");\n}\n\n// 2. Validate number of saved proposals\nif (proposals.length !== 1) {\n  throw new Error(\"Expected exactly one saved proposal\");\n}\n\nconst form = items[0].json;\nconst proposal = proposals[0].json;\n\nconst decision = form.decision;\nconst reviewer = form.reviewed_by;\n\n// 3. Validate decision\nif (![\"Approve\", \"Reject\"].includes(decision)) {\n  throw new Error(\"Invalid approval decision\");\n}\n\n// 4. Validate reviewer name\nif (typeof reviewer !== \"string\" || reviewer.trim() === \"\") {\n  throw new Error(\"Reviewer name is required\");\n}\n\n// 5. Validate original approval status\nif (proposal.approval_status !== \"Pending\") {\n  throw new Error(\"Original approval status must be Pending\");\n}\n\n// 6. Validate security risk\nif (proposal.security_risk_detected !== false) {\n  throw new Error(\"Security validation failed\");\n}\n\n// 7. Validate action requirement\nif (proposal.action_required !== true) {\n  throw new Error(\"Action must be required\");\n}\n\n// 8. Validate authorization flags\nif (\n  proposal.draft_authorized !== false ||\n  proposal.action_authorized !== false\n) {\n  throw new Error(\"Unexpected existing authorization\");\n}\n\n// 9. Validate existing Gmail draft ID\nif (proposal.gmail_draft_id !== \"\") {\n  throw new Error(\"Gmail draft ID must be empty\");\n}\n\n// 10. Preserve proposal and add review metadata\nreturn [\n  {\n    json: {\n      ...proposal,\n      decision: decision,\n      reviewed_by: reviewer.trim(),\n      reviewed_at: new Date().toISOString(),\n      review_comment: form.review_comment ?? \"\",\n      requested_approval_status:\n        decision === \"Approve\" ? \"Approved\" : \"Rejected\",\n      approval_status: \"Pending\",\n      draft_authorized: false,\n      action_authorized: false\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "96982589-1f32-4211-a347-0f65b1edc27d",
+      "name": "Validate Human Decision"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "approval_id",
+              "keyValue": "={{ $json.approval_id }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "847e9d80-76ba-4ad8-8ded-d6b242d87afe",
+      "name": "Retrieve Current Approval"
+    },
+    {
+      "parameters": {
+        "jsCode": "const records = $input.all();\nconst decisions = $(\"Validate Human Decision\").all();\n\n// 1. Validate number of items\nif (records.length !== 1 || decisions.length !== 1) {\n  throw new Error(\n    \"Expected exactly one database record and one validated decision\"\n  );\n}\n\nconst record = records[0].json;\nconst decision = decisions[0].json;\n\n// 2. Verify proposal integrity\nconst fieldsToCompare = [\n  \"id\",\n  \"approval_id\",\n  \"draft_recipient\",\n  \"draft_subject\",\n  \"draft_body\",\n  \"updatedAt\"\n];\n\nfor (const field of fieldsToCompare) {\n  if (record[field] !== decision[field]) {\n    throw new Error(`Proposal integrity violation: ${field} has changed`);\n  }\n}\n\n// 3. Validate current approval status\nif (record.approval_status !== \"Pending\") {\n  throw new Error(\"Approval status must be Pending\");\n}\n\n// 4. Validate security and action requirement\nif (\n  record.security_risk_detected !== false ||\n  record.action_required !== true\n) {\n  throw new Error(\"Security or action requirement validation failed\");\n}\n\n// 5. Validate authorization flags\nif (\n  record.draft_authorized !== false ||\n  record.action_authorized !== false\n) {\n  throw new Error(\"Unexpected existing authorization\");\n}\n\n// 6. Validate Gmail draft ID\nif (record.gmail_draft_id !== \"\") {\n  throw new Error(\"Gmail draft ID must be empty\");\n}\n\n// 7. Preserve database fields and add review metadata\nreturn [\n  {\n    json: {\n      ...record,\n      reviewed_by: decision.reviewed_by,\n      reviewed_at: decision.reviewed_at,\n      review_comment: decision.review_comment,\n      requested_approval_status:\n        decision.requested_approval_status,\n      proposal_integrity_verified: true,\n      approval_status: \"Pending\",\n      draft_authorized: false,\n      action_authorized: false\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        -96
+      ],
+      "id": "99e54cd4-46b6-4963-b1e6-4fd74c861bf9",
+      "name": "Verify Proposal Integrity"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.id }}"
+            },
+            {
+              "keyName": "approval_id",
+              "keyValue": "={{ $json.approval_id }}"
+            },
+            {
+              "keyName": "approval_status",
+              "keyValue": "Pending"
+            },
+            {
+              "keyName": "updatedAt",
+              "keyValue": "={{ $json.updatedAt }}"
+            },
+            {
+              "keyName": "security_risk_detected",
+              "condition": "isFalse"
+            },
+            {
+              "keyName": "action_required",
+              "condition": "isTrue"
+            },
+            {
+              "keyName": "draft_authorized",
+              "condition": "isFalse"
+            },
+            {
+              "keyName": "action_authorized",
+              "condition": "isFalse"
+            },
+            {
+              "keyName": "gmail_draft_id",
+              "keyValue": "={{ \"\" }}"
+            },
+            {
+              "keyName": "draft_recipient",
+              "keyValue": "={{ $json.draft_recipient }}"
+            },
+            {
+              "keyName": "draft_subject",
+              "keyValue": "={{ $json.draft_subject }}"
+            },
+            {
+              "keyName": "draft_body",
+              "keyValue": "={{ $json.draft_body }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "draft_authorized": "={{ $json.requested_approval_status === \"Approved\" && $json.proposal_integrity_verified === true }}",
+            "action_authorized": "={{ false }}",
+            "approval_status": "={{ $json.requested_approval_status }}",
+            "reviewed_by": "={{ $json.reviewed_by }}",
+            "reviewed_at": "={{ $json.reviewed_at }}",
+            "review_comment": "={{ $json.review_comment }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "approval_id",
+              "displayName": "approval_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "email_body",
+              "displayName": "email_body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "recommended_action",
+              "displayName": "recommended_action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "security_risk_detected",
+              "displayName": "security_risk_detected",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "action_required",
+              "displayName": "action_required",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "approval_status",
+              "displayName": "approval_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reviewed_by",
+              "displayName": "reviewed_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reviewed_at",
+              "displayName": "reviewed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "review_comment",
+              "displayName": "review_comment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft_authorized",
+              "displayName": "draft_authorized",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "action_authorized",
+              "displayName": "action_authorized",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft_recipient",
+              "displayName": "draft_recipient",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "draft_subject",
+              "displayName": "draft_subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "draft_body",
+              "displayName": "draft_body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "gmail_draft_id",
+              "displayName": "gmail_draft_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        -96
+      ],
+      "id": "be1afafe-b14e-4de8-9e9f-552cd85d6a59",
+      "name": "Persist Approval Decision"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "cc37abbf-2dc2-4a65-a18b-5101fb57e63a",
+              "leftValue": "={{\n  $json.approval_status === \"Approved\" &&\n  $json.draft_authorized === true &&\n  $json.action_authorized === false &&\n  $json.security_risk_detected === false &&\n  $json.action_required === true &&\n  $json.gmail_draft_id === \"\"\n}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2016,
+        -96
+      ],
+      "id": "07720225-772c-4043-ad1e-4181f26db23f",
+      "name": "Draft Authorization Router"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $json.draft_subject }}",
+        "message": "={{ $json.draft_body }}",
+        "options": {
+          "sendTo": "={{ $json.draft_recipient }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        -96
+      ],
+      "id": "aad73d13-b411-486c-8772-1b4e2063b158",
+      "name": "Approved Gmail Draft",
+      "webhookId": "eb3bf5e4-3b1c-4858-878d-6cf982c5a8ee"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $(\"Draft Authorization Router\").first().json.id }}"
+            },
+            {
+              "keyName": "approval_id",
+              "keyValue": "={{ $(\"Draft Authorization Router\").first().json.approval_id }}"
+            },
+            {
+              "keyName": "updatedAt",
+              "keyValue": "={{ $(\"Draft Authorization Router\").first().json.updatedAt }}"
+            },
+            {
+              "keyName": "approval_status",
+              "keyValue": "Approved"
+            },
+            {
+              "keyName": "draft_authorized",
+              "condition": "isTrue"
+            },
+            {
+              "keyName": "action_authorized",
+              "condition": "isFalse"
+            },
+            {
+              "keyName": "security_risk_detected",
+              "condition": "isFalse"
+            },
+            {
+              "keyName": "action_required",
+              "condition": "isTrue"
+            },
+            {
+              "keyName": "gmail_draft_id",
+              "keyValue": "={{ \"\" }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "gmail_draft_id": "={{ $json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "approval_id",
+              "displayName": "approval_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "email_body",
+              "displayName": "email_body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "recommended_action",
+              "displayName": "recommended_action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "security_risk_detected",
+              "displayName": "security_risk_detected",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "action_required",
+              "displayName": "action_required",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "approval_status",
+              "displayName": "approval_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "reviewed_by",
+              "displayName": "reviewed_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "reviewed_at",
+              "displayName": "reviewed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "review_comment",
+              "displayName": "review_comment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "draft_authorized",
+              "displayName": "draft_authorized",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "action_authorized",
+              "displayName": "action_authorized",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "draft_recipient",
+              "displayName": "draft_recipient",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "draft_subject",
+              "displayName": "draft_subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "draft_body",
+              "displayName": "draft_body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "gmail_draft_id",
+              "displayName": "gmail_draft_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2464,
+        -96
+      ],
+      "id": "c5ac2325-5f80-44fb-905f-dc89ac6652b3",
+      "name": "Store Gmail Draft ID"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Pending Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Pending Approval": {
+      "main": [
+        [
+          {
+            "node": "Prepare Proposed Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Proposed Draft": {
+      "main": [
+        [
+          {
+            "node": "Save Proposed Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Proposed Draft": {
+      "main": [
+        [
+          {
+            "node": "Human Draft Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Draft Approval": {
+      "main": [
+        [
+          {
+            "node": "Validate Human Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Human Decision": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Current Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Current Approval": {
+      "main": [
+        [
+          {
+            "node": "Verify Proposal Integrity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Proposal Integrity": {
+      "main": [
+        [
+          {
+            "node": "Persist Approval Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Approval Decision": {
+      "main": [
+        [
+          {
+            "node": "Draft Authorization Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Authorization Router": {
+      "main": [
+        [
+          {
+            "node": "Approved Gmail Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved Gmail Draft": {
+      "main": [
+        [
+          {
+            "node": "Store Gmail Draft ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
